@@ -19,8 +19,10 @@
     "desktop:install-browser": "node scripts/install-desktop-chromium.mjs",
     "desktop:smoke-browser": "node scripts/desktop-browser-smoke.mjs",
     "desktop:build:win": "node scripts/build-desktop.mjs --platform=win32 --arch=x64",
+    "desktop:build:win:portable": "node scripts/build-desktop.mjs --platform=win32 --arch=x64 --target=portable",
     "desktop:pack:mac": "node scripts/build-desktop.mjs --platform=darwin --pack-only",
     "desktop:build:mac": "node scripts/build-desktop.mjs --platform=darwin",
+    "desktop:build:mac:zip": "node scripts/build-desktop.mjs --platform=darwin --arch=arm64 --target=zip",
     "desktop:build:mac:x64": "node scripts/build-desktop.mjs --platform=darwin --arch=x64",
     "desktop:build": "npm run desktop:build:win"
   },

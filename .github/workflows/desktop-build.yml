@@ -15,15 +15,17 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            command: npm run desktop:build:win
+            command: npm run desktop:build:win:portable
             platform: win32
             arch: x64
             extension: .exe
-          - os: macos-14
-            command: npm run desktop:build:mac
+            target: portable
+          - os: macos-14-arm64
+            command: npm run desktop:build:mac:zip
             platform: darwin
             arch: arm64
-            extension: .dmg
+            extension: .zip
+            target: zip
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -39,13 +41,42 @@ jobs:
         env:
           DESKTOP_SUPABASE_URL: https://example.supabase.co
           DESKTOP_SUPABASE_ANON_KEY: public-build-validation-key
-      - run: node scripts/verify-desktop-installer.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --extension=${{ matrix.extension }}
+      - run: node scripts/verify-desktop-installer.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }} --extension=${{ matrix.extension }} --target=${{ matrix.target }}
       - run: node scripts/collect-desktop-build-diagnostics.mjs
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: price-updater-${{ matrix.os }}
+          path: |
+            dist/**
+            desktop-build-diagnostics/**
+          if-no-files-found: warn
+  # Fallback job for macOS if ARM runner is unavailable
+  build-macos-fallback:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-14
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run desktop:install-browser
+      - run: npm run desktop:test
+      - run: npm run desktop:smoke-browser
+      - run: npm run desktop:build:mac
+        env:
+          DESKTOP_SUPABASE_URL: https://example.supabase.co
+          DESKTOP_SUPABASE_ANON_KEY: public-build-validation-key
+      - run: node scripts/verify-desktop-installer.mjs --platform=darwin --arch=x64 --extension=.dmg --target=dmg
+      - run: node scripts/collect-desktop-build-diagnostics.mjs
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: price-updater-macos-x64-fallback
           path: |
             dist/**
             desktop-build-diagnostics/**
